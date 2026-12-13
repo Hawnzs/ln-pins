@@ -1,0 +1,2 @@
+#!/bin/sh
+python check.py || exit 1

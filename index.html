@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09080f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pin Garage">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Pin Garage</title>
+<style>
+/* Pin Garage: Tokyo night + dark garage. Personal fan app for Leen Customs pins. */
+:root{
+  --bg:#09080f; --panel:#15131d; --panel2:#1c1a26; --line:rgba(255,255,255,.1); --text:#f2f0f7; --dim:#a9a5b8; --mute:#7d798d;
+  --pink:#ff3d8b; --cyan:#35e0ff; --amber:#ffb347; --lime:#b6ff5c;
+  --car-h:62px; --slot:168px;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+  --head:'Chakra Petch','Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,'Inter','Segoe UI',system-ui,sans-serif;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px}
+button{cursor:pointer}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(96px + var(--bot))}
+.glow{position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
+
+/* header */
+.top{position:relative;padding:calc(var(--top) + 18px) 20px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.kicker{font-size:11px;font-weight:600;letter-spacing:.18em;color:var(--cyan)}
+h1{margin:0;font-family:var(--head);font-weight:700;font-size:32px;line-height:1.05}
+h2{margin:0;font-family:var(--head);font-weight:700;font-size:20px}
+.round{width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.round svg{width:20px;height:20px}
+
+/* street scene */
+.scene{position:relative;height:96px;margin-top:10px}
+.bld{position:absolute;bottom:0;background:#13121b}
+.win1{background-image:repeating-linear-gradient(0deg,transparent 0 9px,rgba(255,190,90,.2) 9px 12px)}
+.win2{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(53,224,255,.15) 10px 13px)}
+.kanji{position:absolute;left:84px;top:6px;width:38px;padding:6px 0;border:2px solid var(--pink);border-radius:6px;box-shadow:0 0 14px rgba(255,61,139,.7),inset 0 0 10px rgba(255,61,139,.5);display:flex;flex-direction:column;align-items:center;font-weight:800;font-size:15px;line-height:1.2;color:#ffd6e7;text-shadow:0 0 8px var(--pink);animation:flick 7s infinite}
+.open{position:absolute;right:18px;top:20px;padding:5px 12px;border:2px solid var(--cyan);border-radius:8px;box-shadow:0 0 16px rgba(53,224,255,.6),inset 0 0 10px rgba(53,224,255,.4);font-family:var(--head);font-weight:700;font-size:17px;letter-spacing:.12em;color:#dffbff;text-shadow:0 0 10px var(--cyan)}
+.lamp{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--amber);box-shadow:0 0 12px rgba(255,179,71,.8)}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}94%{opacity:1}96%{opacity:.6}}
+
+/* chips */
+.chips{display:flex;gap:8px;padding:12px 20px 6px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.16);background:transparent;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.chip.on{background:var(--pink);border-color:var(--pink);color:#1a0610;font-weight:600}
+.count{padding:2px 20px 8px;font-size:12px;color:var(--dim)}
+
+/* lanes */
+.lane{margin-bottom:6px}
+.lane-head{display:flex;justify-content:space-between;align-items:baseline;padding:4px 20px}
+.lane-name{font-family:var(--head);font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+.lane-n{font-size:12px;color:var(--dim)}
+.lane-scroll{position:relative;overflow-x:auto;overflow-y:hidden;height:calc(var(--car-h) * 1.75);background-color:#121119;border-top:1px solid rgba(255,255,255,.08);scrollbar-width:none}
+.lane-scroll::-webkit-scrollbar{display:none}
+.lane-track{position:relative;height:100%;background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--slot) - 3px),rgba(255,255,255,.13) calc(var(--slot) - 3px) var(--slot));background-position:12px 0}
+.car{position:absolute;top:12px;width:calc(var(--slot) - 20px);height:calc(var(--car-h) * 1.6);margin-left:16px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center}
+.car .body{height:var(--car-h);max-width:100%;object-fit:contain;object-position:bottom;display:block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.car .refl{height:var(--car-h);max-width:100%;object-fit:contain;object-position:top;display:block;transform:scaleY(-1);opacity:.22;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 55%);mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 55%)}
+.car.photo .body{height:calc(var(--car-h) * 1.2);border-radius:8px;border:3px solid #24212f;box-shadow:0 0 18px rgba(255,61,139,.25)}
+.car.photo .refl{display:none}
+.hero.photo img.b{border-radius:12px;max-height:200px}.hero.photo img.r{display:none}
+.car .ghost{height:var(--car-h);width:80%;border-radius:12px 12px 6px 6px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:shim 1.4s infinite}
+@keyframes shim{to{background-position:-200% 0}}
+.qty{position:absolute;top:-4px;right:6px;min-width:26px;height:22px;padding:0 6px;border-radius:11px;background:var(--cyan);color:#02242b;font-size:12px;font-weight:700;line-height:22px}
+.empty{margin:40px 24px;padding:24px;border-radius:18px;border:1px dashed rgba(255,255,255,.2);text-align:center;color:var(--dim)}
+.btn{height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--pink);color:#1a0610;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.ghosty{background:transparent;border:1px solid rgba(255,255,255,.18);color:var(--text);font-weight:500}
+.btn.small{height:38px;font-size:14px;padding:0 14px;border-radius:12px}
+
+/* garage grid */
+.searchbar{position:sticky;top:0;z-index:5;background:rgba(9,8,15,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(var(--top) + 10px) 0 4px}
+.search{display:flex;gap:8px;padding:0 20px}
+.search input{flex:1;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);padding:0 14px;outline:none}
+.search input:focus{border-color:var(--cyan)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 14px}
+.tile{position:relative;border:0;padding:0;border-radius:14px;background:#f3f2f6;overflow:hidden;text-align:left;display:flex;flex-direction:column;content-visibility:auto;contain-intrinsic-size:auto 150px}
+.tile img{width:100%;aspect-ratio:1/1;object-fit:contain;display:block;background:#fff}
+.tile .nm{padding:5px 7px 7px;font-size:11px;line-height:1.25;color:#1d1b25;height:36px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile.own{box-shadow:0 0 0 3px var(--pink)}
+.tile .ck{position:absolute;top:6px;right:6px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--pink);color:#1a0610;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.tile .info{position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:15px;border:0;background:rgba(20,18,28,.55);color:#fff;display:flex;align-items:center;justify-content:center}
+.tile .info svg{width:16px;height:16px}
+.bulk{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:2px 20px 4px;font-size:12px;color:var(--dim)}
+
+/* dex */
+.sec{padding:8px 20px 4px}
+.big{display:flex;gap:10px;padding:8px 20px}
+.stat{flex:1;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.stat b{display:block;font-family:var(--head);font-size:26px;line-height:1.1}
+.stat span{font-size:12px;color:var(--dim)}
+.row{display:block;width:100%;border:0;background:none;text-align:left;padding:9px 20px}
+.row .l{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.row .l span:last-child{color:var(--dim);font-size:13px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--pink),var(--cyan))}
+
+/* more */
+.card{margin:10px 20px;padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.card p{margin:0;color:var(--dim);font-size:14px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;height:calc(64px + var(--bot));padding-bottom:var(--bot);background:rgba(12,11,18,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--dim)}
+nav.tabs button.on{color:var(--pink);font-weight:600}
+nav.tabs svg{width:24px;height:24px}
+
+/* sheet */
+.dim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);opacity:0;transition:opacity .2s}
+.dim.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:92%;overflow-y:auto;background:var(--panel);border-radius:24px 24px 0 0;border-top:1px solid var(--line);padding:10px 20px calc(24px + var(--bot));transform:translateY(100%);transition:transform .25s ease}
+.sheet.show{transform:none}
+.handle{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 auto 10px}
+.hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:16px 0 0;margin:0 -20px;background:radial-gradient(ellipse at 50% 40%,rgba(255,61,139,.28),transparent 65%)}
+.hero img.b{width:min(300px,80vw);max-height:170px;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(0,0,0,.7))}
+.hero img.r{width:min(300px,80vw);max-height:170px;object-fit:contain;transform:scaleY(-1);opacity:.2;margin-bottom:-90px;-webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 50%);mask-image:linear-gradient(to top,rgba(0,0,0,.9),transparent 50%)}
+.hero .floor{position:absolute;left:0;right:0;bottom:0;height:110px;background:#121119;border-top:1px solid rgba(255,255,255,.1);z-index:-1}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.tag{padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.08);color:#d9d6e3;font-size:12px;font-weight:600}
+.tag.p{background:rgba(255,61,139,.16);color:#ff8cb8}.tag.c{background:rgba(53,224,255,.14);color:#8ff0ff}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.spec{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.spec span{display:block;font-size:11px;color:var(--dim)}
+.spec b{font-size:14px;font-weight:600}
+.box{border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.line:last-child{border-bottom:0}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:36px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:transparent;font-size:18px}
+.step b{min-width:22px;text-align:center;font-size:16px}
+select,.field{height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:var(--panel2);padding:0 10px;max-width:60%}
+textarea{width:100%;min-height:70px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:var(--panel2);padding:10px;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim);margin-bottom:12px}
+label.f .field{max-width:none;width:100%;color:var(--text)}
+
+.toast{position:fixed;left:50%;bottom:calc(80px + var(--bot));z-index:40;transform:translateX(-50%) translateY(20px);opacity:0;transition:all .2s;background:#24212f;border:1px solid var(--line);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:90vw;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{border:0;background:none;color:var(--cyan);font-weight:600;padding:6px}
+.err{position:fixed;left:10px;right:10px;top:calc(var(--top) + 10px);z-index:50;background:#3a0f1d;border:1px solid var(--pink);border-radius:12px;padding:10px 14px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="v-meet" class="view"></main>
+  <main id="v-garage" class="view hidden"></main>
+  <main id="v-dex" class="view hidden"></main>
+  <main id="v-more" class="view hidden"></main>
+  <nav class="tabs" aria-label="Sections">
+    <button data-tab="meet" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 15l2-5a2 2 0 0 1 2-1h10a2 2 0 0 1 2 1l2 5v3H3z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/></svg>Meet</button>
+    <button data-tab="garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Garage</button>
+    <button data-tab="dex"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 9 9h-9z"/></svg>Leen-dex</button>
+    <button data-tab="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+  </nav>
+</div>
+<div id="dim" class="dim hidden"></div>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast" role="status"></div>
+<input id="restoreFile" type="file" accept="application/json,.json" class="hidden">
+<input id="photoFile" type="file" accept="image/*" class="hidden">
+
+<script>
+/* ============================================================
+   Pin Garage. Data safety rules: see CLAUDE.md.
+   - His data lives ONLY on his phone: localStorage key KEY (state)
+     and IndexedDB 'pin-garage' (his own photos).
+   - Same origin as Ana's Book (hawnzs.github.io): every name we
+     store starts with 'pin-garage'. Never clear shared storage.
+   - Data format changes go through MIGRATIONS only (add, never remove fields).
+   ============================================================ */
+var KEY = 'pin-garage-v1';
+var DATA_VERSION = 1;
+var MIGRATIONS = {
+  // 2: function (d) { ...; return d; },
+};
+var APP_VERSION = '1.0.0';
+var LEEN = 'https://leencustoms.com';
+
+function $(s, r) { return (r || document).querySelector(s); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function iso(d) { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function showErr(msg) { var e = document.createElement('div'); e.className = 'err'; e.textContent = msg; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 8000); }
+window.addEventListener('error', function (e) { showErr('Something broke: ' + (e.message || e)); });
+window.addEventListener('unhandledrejection', function (e) { showErr('Something broke: ' + ((e.reason && e.reason.message) || e.reason)); });
+
+/* ---------- state ---------- */
+function blank() { return { v: DATA_VERSION, owned: {}, custom: [], settings: { group: 'region', lanes: [] } }; }
+function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (!raw) return blank();
+  try {
+    var d = JSON.parse(raw);
+    var from = d.v || 1;
+    if (from < DATA_VERSION) {
+      idbPut('meta', 'before-v' + DATA_VERSION, raw).catch(function () {});
+      for (var v = from + 1; v <= DATA_VERSION; v++) { if (MIGRATIONS[v]) d = MIGRATIONS[v](d); }
+      d.v = DATA_VERSION;
+    }
+    d.owned = d.owned || {}; d.custom = d.custom || []; d.settings = d.settings || {};
+    if (!d.settings.group) d.settings.group = 'region';
+    if (!d.settings.lanes) d.settings.lanes = [];
+    return d;
+  } catch (e) {
+    try { localStorage.setItem(KEY + '-unreadable-' + Date.now(), raw); } catch (e2) {}
+    showErr('Saved data could not be read. It was kept aside, not deleted.');
+    return blank();
+  }
+}
+function save() {
+  // main copy in localStorage; rolling daily copies go to IndexedDB (localStorage is only ~5 MB, shared with Ana's Book)
+  var s;
+  try { s = JSON.stringify(db); localStorage.setItem(KEY, s); }
+  catch (e) { showErr('Could not save: phone storage may be full. Make a backup in More.'); return; }
+  clearTimeout(save._t);
+  save._t = setTimeout(function () {
+    idbPut('meta', 'daily-' + iso(), s).then(function () { return idbKeys('meta'); }).then(function (keys) {
+      var dailies = keys.filter(function (k) { return String(k).indexOf('daily-') === 0; }).sort();
+      while (dailies.length > 7) { idbDel('meta', dailies.shift()); }
+    }).catch(function () {});
+  }, 1500);
+}
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+
+/* ---------- IndexedDB (his photos + refreshed catalog) ---------- */
+var IDB_NAME = 'pin-garage';
+var idbP = null;
+function idb() {
+  if (idbP) return idbP;
+  idbP = new Promise(function (res, rej) {
+    var r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = function () { var x = r.result; if (!x.objectStoreNames.contains('blobs')) x.createObjectStore('blobs'); if (!x.objectStoreNames.contains('meta')) x.createObjectStore('meta'); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  return idbP;
+}
+function idbGet(store, k) { return idb().then(function (x) { return new Promise(function (res, rej) { var q = x.transaction(store).objectStore(store).get(k); q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }); }
+function idbPut(store, k, v) { return idb().then(function (x) { return new Promise(function (res, rej) { var t = x.transaction(store, 'readwrite'); t.objectStore(store).put(v, k); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; }); }); }
+function idbKeys(store) { return idb().then(function (x) { return new Promise(function (res, rej) { var q = x.transaction(store).objectStore(store).getAllKeys(); q.onsuccess = function () { res(q.result || []); }; q.onerror = function () { rej(q.error); }; }); }); }
+function idbDel(store, k) { return idb().then(function (x) { return new Promise(function (res, rej) { var t = x.transaction(store, 'readwrite'); t.objectStore(store).delete(k); t.oncomplete = function () { res(); }; t.onerror = function () { rej(t.error); }; }); }); }
+
+var db = load();
+
+/* ---------- catalog ---------- */
+var CAT = { built: '', pins: [] }, BYID = {};
+var REGION_OF = { Nissan:'JDM', Toyota:'JDM', Honda:'JDM', Mazda:'JDM', Subaru:'JDM', Mitsubishi:'JDM', Lexus:'JDM', Acura:'JDM',
+  Porsche:'EURO', BMW:'EURO', Volkswagen:'EURO', Ferrari:'EURO', Mercedes:'EURO', Audi:'EURO', Lamborghini:'EURO',
+  Ford:'USDM', Chevrolet:'USDM', Dodge:'USDM', Shelby:'USDM' };
+var MAKERS = [['Nissan',/nissan|datsun|skyline|gt-?r|hako|s15|s14|s13|silvia|240z|350z|370z|400z|510/],['Toyota',/toyota|supra|ae86|corolla|celica|mr2|land cruiser|4runner|tacoma|gr86|chaser/],
+  ['Honda',/honda|civic|integra|s2000|nsx|acura|crx|eg6|ek9/],['Mazda',/mazda|rx-?7|rx-?8|miata|mx-?5/],['Subaru',/subaru|wrx|impreza|gc8|brz|brataroo/],['Mitsubishi',/mitsubishi|evo|lancer/],
+  ['Porsche',/porsche|911|964|993|930|carrera|gt3|singer/],['BMW',/bmw|e30|e36|e46|e92|m3|m4|2002/],['Volkswagen',/volkswagen|\bvw\b|golf|gti|beetle|\bbus\b|mk\d/],['Ford',/ford|mustang|bronco|f-?150|shelby|gt40|raptor/],
+  ['Chevrolet',/chevy|chevrolet|camaro|corvette|c-?10|impala|silverado|c\/k/],['Lamborghini',/lamborghini|countach|miura/],['Ferrari',/ferrari|f40|f50/],['Mercedes',/mercedes|amg|g-?wagon|190e/],['Audi',/audi|quattro/],['Lexus',/lexus|is300|lfa/],['Dodge',/dodge|viper|charger|challenger/]];
+var NOISE = ['in stock','new arrivals','archive','bfcm - licensed','goods','staffpicks','best sellers','sold out oe','limit1','lim','display','accessories','limitededition','open edition','officially licensed','jdm','euro','usdm','collabs'];
+function slimLive(p) { // same idea as tools/build_catalog.py
+  var tags = p.tags || []; if (typeof tags === 'string') tags = tags.split(/,\s*/);
+  var low = tags.map(function (t) { return t.toLowerCase(); });
+  var div = document.createElement('div'); div.innerHTML = (p.body_html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<img[^>]*>/gi, '');
+  var body = (div.textContent || '').replace(/\s+/g, ' ');
+  var region = ['JDM','EURO','USDM'].filter(function (r) { return low.indexOf(r.toLowerCase()) >= 0; })[0] || '';
+  var size = body.match(/Size\s*:?\s*([\d.]+\s*"?\s*x\s*[\d.]+\s*"?)/i);
+  var le = body.match(/Limited Edition(?:\s*of)?\s*(?:XXX\/|XX\/|X\/)?\s*(\d{2,5})/i);
+  var ed = le ? 'Limited ' + le[1] : (low.indexOf('limitededition') >= 0 || /limited edition/i.test(body)) ? 'Limited' : (low.indexOf('open edition') >= 0 || /open edition/i.test(body)) ? 'Open' : '';
+  var vendor = (p.vendor || '').trim(), hay = (p.title + ' ' + tags.join(' ')).toLowerCase();
+  var maker = vendor && vendor.toLowerCase() !== 'leen customs' ? vendor.charAt(0).toUpperCase() + vendor.slice(1).toLowerCase() : ((MAKERS.filter(function (m) { return m[1].test(hay); })[0] || ['Other'])[0]);
+  if (/^(volkswagen|vw)$/i.test(maker)) maker = 'Volkswagen'; if (/^bmw$/i.test(maker)) maker = 'BMW';
+  if (!region) region = REGION_OF[maker] || 'Other';
+  var metal = body.match(/Metal(?: Finish)?\s*:\s*([A-Za-z ]{3,30}?)(?:\s*\||$|\s{2})/); var fin = metal ? metal[1].trim() : '';
+  if (/^black dye/i.test(fin)) fin = 'Black dye'; else if (/^black nickel/i.test(fin)) fin = 'Black nickel';
+  var vs = p.variants || [];
+  return { i: p.id, h: p.handle, t: (p.title || '').trim(), r: region, m: maker,
+    c: tags.filter(function (t) { return NOISE.indexOf(t.toLowerCase()) < 0; }), d: (p.published_at || p.created_at || '').slice(0, 10),
+    p: vs.reduce(function (a, v) { var x = parseFloat(v.price); return isNaN(x) ? a : Math.min(a, x); }, 1e9) % 1e9,
+    a: vs.some(function (v) { return v.available; }), img: ((p.images || [])[0] || {}).src || '',
+    s: size ? size[1].replace(/\s/g, '') : '', e: ed, n: /hard enamel/i.test(body) ? 'Hard' : /soft enamel/i.test(body) ? 'Soft' : '', f: fin,
+    x: (p.images || []).slice(1, 4).map(function (i) { return String(i.src || '').replace(PFX, ''); }),
+    b: /bundle|\bset\b|blind bag|mystery|starter kit|\bpack\b/i.test(p.title || '') ? 1 : 0 };
+}
+function setCatalog(c) { CAT = c; BYID = {}; c.pins.forEach(function (p) { BYID[p.i] = p; }); }
+function loadCatalog() {
+  var bundled = fetch('catalog.json').then(function (r) { if (!r.ok) throw new Error('catalog.json ' + r.status); return r.json(); });
+  var stored = idbGet('meta', 'catalog').catch(function () { return null; });
+  return Promise.all([bundled.catch(function () { return null; }), stored]).then(function (x) {
+    var b = x[0], s = x[1];
+    var best = (s && (!b || (s.built || '') >= (b.built || ''))) ? s : b;
+    if (!best) throw new Error('No catalog. Open the app once with internet.');
+    setCatalog(best);
+  });
+}
+function pinTypeOnly(list) { return list.filter(function (p) { return String(p.product_type || '').toLowerCase() === 'pin' && (p.images || []).length; }); }
+function fetchPage(n) { return fetch(LEEN + '/products.json?limit=250&page=' + n, { mode: 'cors', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Leen store answered ' + r.status); return r.json(); }).then(function (d) { return d.products || []; }); }
+function mergeLive(products, full) {
+  var map = {}; if (!full) CAT.pins.forEach(function (p) { map[p.i] = p; });
+  var added = 0;
+  pinTypeOnly(products).forEach(function (p) { var s = slimLive(p); if (!map[s.i] && !full) added++; map[s.i] = s; });
+  var pins = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (b.d || '').localeCompare(a.d || ''); });
+  var c = { built: new Date().toISOString().slice(0, 16), count: pins.length, pins: pins };
+  setCatalog(c); idbPut('meta', 'catalog', c).catch(function () {});
+  return added;
+}
+function checkDrops() { toast('Checking Leen for new drops…'); return fetchPage(1).then(function (ps) { var n = mergeLive(ps, false); toast(n ? n + ' new pins added to the catalog' : 'No new pins since last check'); refreshAll(); }).catch(function (e) { toast('Could not reach Leen: ' + e.message); }); }
+function fullRefresh() {
+  toast('Downloading the full Leen catalog…'); var all = [], n = 1;
+  function next() { return fetchPage(n).then(function (ps) { if (!ps.length || n > 40) return; all = all.concat(ps); n++; return next(); }); }
+  return next().then(function () { if (all.length < 100) throw new Error('only ' + all.length + ' products came back'); mergeLive(all, true); toast('Catalog updated: ' + CAT.pins.length + ' pins'); refreshAll(); }).catch(function (e) { toast('Refresh failed: ' + e.message); });
+}
+
+/* ---------- items in his garage ---------- */
+function snap(p) { return { t: p.t, img: p.img, r: p.r, m: p.m, d: p.d, h: p.h }; } // basics only, kept in case Leen removes the product
+function ownedItems() {
+  var out = [];
+  Object.keys(db.owned).forEach(function (id) {
+    var o = db.owned[id]; var p = BYID[id] || o.snap || {};
+    out.push({ key: 'p' + id, id: id, kind: 'pin', t: p.t || 'Pin ' + id, img: p.img, r: p.r || 'Other', m: p.m || 'Other', d: p.d || '', c: p.c || [], q: o.q || 1, lane: o.lane || '', rec: o, p: p });
+  });
+  db.custom.forEach(function (c) {
+    out.push({ key: 'c' + c.id, id: c.id, kind: 'custom', t: c.t || 'My pin', r: c.r || 'Other', m: c.m || 'Other', d: c.d || '', c: [], q: c.q || 1, lane: c.lane || '', rec: c, p: c });
+  });
+  return out;
+}
+function own(p, q) {
+  var cur = db.owned[p.i];
+  if (cur) { cur.q = q; } else { db.owned[p.i] = { q: q, at: iso(), lane: '', note: '', snap: snap(p) }; }
+}
+
+/* ---------- cut-outs (made on the phone, kept in memory) ---------- */
+var PFX = 'https://cdn.shopify.com/s/files/';
+function allImgs(it) { var p = it.p || BYID[it.id] || {}; return [it.img].concat((p.x || []).map(function (u) { return u.indexOf('http') === 0 ? u : PFX + u; })).filter(Boolean); }
+var CUT = new Map(), CUTQ = [], CUTN = 0, CUT_MAX = 260;
+function cdn(u, w) { return u ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'width=' + w : ''; }
+function getCut(it) {
+  var k = it.key;
+  if (CUT.has(k)) { var v = CUT.get(k); CUT.delete(k); CUT.set(k, v); return v; }
+  var pr = new Promise(function (res) { CUTQ.push({ it: it, res: res }); pump(); });
+  CUT.set(k, pr);
+  if (CUT.size > CUT_MAX) { var old = CUT.keys().next().value; var ov = CUT.get(old); CUT.delete(old); Promise.resolve(ov).then(function (r) { var u = r && r.u; if (u && u.indexOf('blob:') === 0) setTimeout(function () { URL.revokeObjectURL(u); }, 30000); }); }
+  return pr;
+}
+function pump() {
+  while (CUTN < 4 && CUTQ.length) {
+    var job = CUTQ.shift(); CUTN++;
+    (function (job) {
+      var it = job.it, done;
+      if (it.kind === 'custom') {
+        done = idbGet('blobs', 'photo-' + it.id).then(function (b) { if (!b) throw new Error('no photo'); return cutout(b); });
+      } else {
+        var urls = allImgs(it), first = null;
+        var tryAt = function (i) {
+          if (i >= urls.length) return first || { u: cdn(urls[0], 480), cut: false };
+          return fetch(cdn(urls[i], 480), { mode: 'cors' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+            .then(cutout).then(function (res) { if (res.cut) { if (first) URL.revokeObjectURL(first.u); return res; } if (!first) first = res; else URL.revokeObjectURL(res.u); return tryAt(i + 1); }, function () { return tryAt(i + 1); });
+        };
+        done = tryAt(0);
+      }
+      done.then(function (r) { job.res(r); }, function () { job.res({ u: it.img ? cdn(it.img, 480) : '', cut: false }); })
+        .then(function () { CUTN--; pump(); });
+    })(job);
+  }
+}
+function bitmap(blob) {
+  if (window.createImageBitmap) return createImageBitmap(blob).catch(function () { return imgEl(blob); });
+  return imgEl(blob);
+}
+function imgEl(blob) { return new Promise(function (res, rej) { var u = URL.createObjectURL(blob), i = new Image(); i.onload = function () { res(i); }; i.onerror = rej; i.src = u; }); }
+function cutout(blob) {
+  return bitmap(blob).then(function (bm) {
+    var w = bm.width, h = bm.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    var g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(bm, 0, 0);
+    var im = g.getImageData(0, 0, w, h), px = im.data, N = w * h;
+    function white(i) { var o = i * 4; return px[o] >= 180 && px[o + 1] >= 180 && px[o + 2] >= 180; }
+    // only cut photos shot on white (Leen product photos); others stay as they are
+    var corners = [0, w - 1, (h - 1) * w, N - 1];
+    if (corners.filter(white).length < 3) return { u: URL.createObjectURL(blob), cut: false };
+    var gone = new Uint8Array(N), q = new Int32Array(N), qh = 0, qt = 0;
+    function seed(i) { if (!gone[i] && white(i)) { gone[i] = 1; q[qt++] = i; } }
+    for (var x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+    for (var y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+    while (qh < qt) { var i = q[qh++], cx = i % w; if (cx > 0) seed(i - 1); if (cx < w - 1) seed(i + 1); if (i >= w) seed(i - w); if (i < N - w) seed(i + w); }
+    // second pass: grey floor shadow under the wheels
+    var lim = Math.floor(h * 0.6) * w; qh = 0; qt = 0;
+    for (var j = 0; j < N; j++) if (gone[j]) q[qt++] = j;
+    function shadow(i) { var o = i * 4, mx = Math.max(px[o], px[o + 1], px[o + 2]), mn = Math.min(px[o], px[o + 1], px[o + 2]); return mx - mn < 22 && (px[o] + px[o + 1] + px[o + 2]) / 3 > 105; }
+    function s2(i) { if (!gone[i] && i >= lim && shadow(i)) { gone[i] = 1; q[qt++] = i; } }
+    while (qh < qt) { var k = q[qh++], kx = k % w; if (kx > 0) s2(k - 1); if (kx < w - 1) s2(k + 1); if (k >= w) s2(k - w); if (k < N - w) s2(k + w); }
+    var minx = w, miny = h, maxx = -1, maxy = -1;
+    for (var p = 0; p < N; p++) {
+      var o = p * 4;
+      if (gone[p]) { px[o + 3] = 0; continue; }
+      var px_ = p % w, py = (p - px_) / w;
+      var edge = (px_ > 0 && gone[p - 1]) || (px_ < w - 1 && gone[p + 1]) || (p >= w && gone[p - w]) || (p < N - w && gone[p + w]);
+      if (edge) px[o + 3] = 170;
+      if (px_ < minx) minx = px_; if (px_ > maxx) maxx = px_; if (py < miny) miny = py; if (py > maxy) maxy = py;
+    }
+    if (maxx < 0) return { u: URL.createObjectURL(blob), cut: false };
+    g.putImageData(im, 0, 0);
+    var cw = maxx - minx + 1, ch = maxy - miny + 1, out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(cv, minx, miny, cw, ch, 0, 0, cw, ch);
+    return new Promise(function (res) { out.toBlob(function (b) { res({ u: URL.createObjectURL(b || blob), cut: !!b }); }, 'image/png'); });
+  });
+}
+
+/* ---------- meet ---------- */
+var COLORS = ['#ff3d8b', '#35e0ff', '#ffb347', '#b6ff5c', '#c58bff'];
+var REGION_ORDER = ['JDM', 'EURO', 'USDM', 'Other'];
+var meetFilter = 'All';
+function groupKey(it, mode) {
+  if (mode === 'maker') return it.m || 'Other';
+  if (mode === 'year') return it.d ? it.d.slice(0, 4) : 'No date';
+  if (mode === 'lanes') return it.lane || it.r || 'Other';
+  return it.r || 'Other';
+}
+function lanes() {
+  var mode = db.settings.group, items = ownedItems();
+  if (meetFilter !== 'All') items = items.filter(function (it) { return it.r === meetFilter; });
+  var g = {};
+  items.forEach(function (it) { var k = groupKey(it, mode); (g[k] = g[k] || []).push(it); });
+  var keys = Object.keys(g);
+  if (mode === 'region') keys.sort(function (a, b) { return REGION_ORDER.indexOf(a) - REGION_ORDER.indexOf(b); });
+  else if (mode === 'year') keys.sort().reverse();
+  else if (mode === 'lanes') { var order = db.settings.lanes; keys.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); if (ia < 0) ia = 999; if (ib < 0) ib = 999; return ia - ib || a.localeCompare(b); }); }
+  else keys.sort(function (a, b) { return g[b].length - g[a].length; });
+  return keys.map(function (k) { return { name: k, items: g[k].sort(function (a, b) { return (b.d || '').localeCompare(a.d || '') || a.t.localeCompare(b.t); }) }; });
+}
+var laneIO = null, LANES = [];
+function renderMeet() {
+  var el = $('#v-meet'), items = ownedItems(), total = items.reduce(function (a, it) { return a + it.q; }, 0);
+  var modes = [['region', 'Region'], ['maker', 'Maker'], ['year', 'Year'], ['lanes', 'My lanes']];
+  var regions = ['All', 'JDM', 'EURO', 'USDM', 'Other'];
+  var h = '<div style="position:relative"><div class="glow" style="left:-60px;top:80px;width:300px;height:220px;background:rgba(255,61,139,.22)"></div><div class="glow" style="right:-80px;top:20px;width:280px;height:200px;background:rgba(53,224,255,.16)"></div>' +
+    '<div class="top"><div><div class="kicker">TONIGHT\'S MEET</div><h1>Pin Garage</h1></div>' +
+    '<button class="round" aria-label="Find a pin" data-act="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>' +
+    '<div class="scene" aria-hidden="true"><div class="bld win1" style="left:0;width:70px;height:74px"></div><div class="bld" style="left:76px;width:54px;height:96px;background:#15131e"></div><div class="bld win2" style="left:136px;width:88px;height:60px"></div><div class="bld" style="right:0;width:160px;height:86px"></div>' +
+    '<div class="kanji"><span>駐</span><span>車</span><span>場</span></div><div class="open">OPEN 24H</div><div class="lamp"></div></div>' +
+    '<div class="chips">' + modes.map(function (m) { return '<button class="chip' + (db.settings.group === m[0] ? ' on' : '') + '" data-group="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="chips" style="padding-top:0">' + regions.map(function (r) { return '<button class="chip' + (meetFilter === r ? ' on' : '') + '" data-region="' + r + '" style="height:30px;font-size:12px">' + r + '</button>'; }).join('') + '</div>' +
+    '<div class="count">' + (items.length ? total + ' pins parked · ' + items.length + ' different' : '') + '</div></div>';
+  LANES = lanes();
+  if (!items.length) {
+    h += '<div class="empty"><h2 style="color:var(--text);margin-bottom:6px">The lot is empty</h2>Go to Garage and tap the pins he owns. They park here.<div style="margin-top:14px"><button class="btn" data-act="go-garage">Open Garage</button></div></div>';
+  } else if (!LANES.length) {
+    h += '<div class="empty">No ' + esc(meetFilter) + ' cars parked.</div>';
+  }
+  LANES.forEach(function (ln, i) {
+    h += '<section class="lane" data-lane="' + i + '"><div class="lane-head"><div class="lane-name" style="color:' + COLORS[i % COLORS.length] + '">' + esc(ln.name) + '</div><div class="lane-n">' + ln.items.length + (ln.items.length > 2 ? ' ›' : '') + '</div></div>' +
+      '<div class="lane-scroll"><div class="lane-track" style="width:calc(var(--slot) * ' + ln.items.length + ' + 24px)"></div></div></section>';
+  });
+  el.innerHTML = h;
+  if (laneIO) laneIO.disconnect();
+  laneIO = new IntersectionObserver(function (es) { es.forEach(function (e) { var s = e.target; s._vis = e.isIntersecting; if (e.isIntersecting) drawLane(s); }); }, { root: el, rootMargin: '300px 0px' });
+  el.querySelectorAll('section.lane').forEach(function (s) {
+    s._cars = {}; laneIO.observe(s);
+    var sc = s.querySelector('.lane-scroll'), raf = 0;
+    sc.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; drawLane(s); }); }, { passive: true });
+  });
+}
+function slotPx() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--slot')) || 196; }
+function drawLane(s) {
+  var ln = LANES[+s.dataset.lane]; if (!ln) return;
+  var sc = s.querySelector('.lane-scroll'), tr = s.querySelector('.lane-track'), W = slotPx();
+  var a = Math.max(0, Math.floor(sc.scrollLeft / W) - 2), b = Math.min(ln.items.length - 1, Math.ceil((sc.scrollLeft + sc.clientWidth) / W) + 2);
+  Object.keys(s._cars).forEach(function (k) { if (k < a || k > b) { s._cars[k].remove(); delete s._cars[k]; } });
+  for (var i = a; i <= b; i++) {
+    if (s._cars[i]) continue;
+    var it = ln.items[i], c = document.createElement('button');
+    c.className = 'car'; c.style.left = (i * W) + 'px'; c.setAttribute('aria-label', it.t); c.dataset.key = it.key;
+    c.innerHTML = '<div class="ghost"></div>' + (it.q > 1 ? '<span class="qty">×' + it.q + '</span>' : '');
+    tr.appendChild(c); s._cars[i] = c;
+    (function (c, it) { getCut(it).then(function (r) { if (!c.isConnected || !r.u) return; c.classList.toggle('photo', !r.cut); c.querySelector('.ghost').outerHTML = '<img class="body" alt="" src="' + r.u + '"><img class="refl" alt="" src="' + r.u + '">'; }); })(c, it);
+  }
+}
+
+/* ---------- garage (catalog) ---------- */
+var showSets = false, gq = '', gf = 'All', gr = 'All', ggrp = null, gShown = 0, gList = [];
+function gFilter() {
+  var words = gq.toLowerCase().split(/\s+/).filter(Boolean);
+  return CAT.pins.filter(function (p) {
+    if (p.b && !showSets && gf !== 'Owned') return false;
+    if (gf === 'Owned' && !db.owned[p.i]) return false;
+    if (gf === 'Missing' && db.owned[p.i]) return false;
+    if (gr !== 'All' && p.r !== gr) return false;
+    if (ggrp && !ggrp.test(p)) return false;
+    if (!words.length) return true;
+    var hay = (p.t + ' ' + p.m + ' ' + p.r + ' ' + (p.c || []).join(' ') + ' ' + p.d.slice(0, 4)).toLowerCase();
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  });
+}
+function renderGarage() {
+  var el = $('#v-garage');
+  var nOwn = Object.keys(db.owned).length;
+  el.innerHTML = '<div class="searchbar"><div class="search"><input id="gsearch" type="search" placeholder="Search car, maker, collab, year" value="' + esc(gq) + '" autocomplete="off" enterkeyhint="search"><button class="round" aria-label="Add a pin that is not in the list" data-act="custom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>' +
+    '<div class="chips">' + ['All', 'Owned', 'Missing'].map(function (f) { return '<button class="chip' + (gf === f ? ' on' : '') + '" data-gf="' + f + '">' + f + (f === 'Owned' ? ' ' + nOwn : '') + '</button>'; }).join('') +
+    ['JDM', 'EURO', 'USDM', 'Other'].map(function (r) { return '<button class="chip' + (gr === r ? ' on' : '') + '" data-gr="' + r + '">' + r + '</button>'; }).join('') + '<button class="chip' + (showSets ? ' on' : '') + '" data-act="sets">Sets &amp; bundles</button></div>' +
+    '<div class="bulk"><span id="gcount"></span>' + (ggrp ? '<button class="btn small ghosty" data-act="clear-grp">' + esc(ggrp.label) + ' ✕</button>' : '') + '<button class="btn small ghosty" data-act="own-all">Own all shown</button></div></div>' +
+    '<div class="grid" id="ggrid"></div><div id="gmore" style="height:40px"></div>';
+  var inp = $('#gsearch'), t = 0;
+  inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { gq = inp.value; fillGrid(true); }, 180); });
+  fillGrid(true);
+  if (!renderGarage.io) renderGarage.io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) fillGrid(false); }, { root: el, rootMargin: '600px' });
+  renderGarage.io.disconnect(); renderGarage.io.observe($('#gmore'));
+}
+function tileHTML(p) {
+  var o = db.owned[p.i];
+  return '<button class="tile' + (o ? ' own' : '') + '" data-pin="' + p.i + '" aria-pressed="' + (o ? 'true' : 'false') + '" aria-label="' + esc(p.t) + '">' +
+    '<img loading="lazy" decoding="async" crossorigin="anonymous" alt="" src="' + esc(cdn(p.img, 240)) + '">' +
+    '<span class="nm">' + esc(p.t) + '</span>' + (o ? '<span class="ck">' + (o.q > 1 ? '×' + o.q : '✓') + '</span>' : '') +
+    '<span class="info" data-info="' + p.i + '" role="button" aria-label="Details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span></button>';
+}
+function fillGrid(reset) {
+  var grid = $('#ggrid'); if (!grid) return;
+  if (reset) { gList = gFilter(); gShown = 0; grid.innerHTML = ''; var c = $('#gcount'); if (c) c.textContent = gList.length + ' shown'; }
+  if (gShown >= gList.length) return;
+  var next = gList.slice(gShown, gShown + 60); gShown += next.length;
+  grid.insertAdjacentHTML('beforeend', next.map(tileHTML).join(''));
+}
+function refreshTile(id) {
+  var el = document.querySelector('.tile[data-pin="' + id + '"]'); var p = BYID[id];
+  if (el && p) { var tmp = document.createElement('div'); tmp.innerHTML = tileHTML(p); el.replaceWith(tmp.firstChild); }
+}
+function togglePin(id) {
+  var p = BYID[id]; if (!p) return;
+  var o = db.owned[id];
+  if (o) {
+    if ((o.q || 1) > 1 || o.note) { if (!confirm('Take ' + p.t + ' out of the garage? (' + (o.q || 1) + ' copies' + (o.note ? ', has a note' : '') + ')')) return; }
+    var keep = o; delete db.owned[id]; save(); refreshTile(id); dirtyMeet = true;
+    toast('Removed ' + p.t, 'Undo', function () { db.owned[id] = keep; save(); refreshTile(id); dirtyMeet = true; });
+  } else {
+    own(p, 1); save(); refreshTile(id); dirtyMeet = true;
+    toast('Parked ' + p.t, 'Undo', function () { delete db.owned[id]; save(); refreshTile(id); dirtyMeet = true; });
+  }
+}
+function ownAllShown() {
+  var todo = gList.filter(function (p) { return !db.owned[p.i]; });
+  if (!todo.length) { toast('All shown pins are already owned'); return; }
+  if (!confirm('Mark all ' + todo.length + ' shown pins as owned?')) return;
+  todo.forEach(function (p) { own(p, 1); }); save(); dirtyMeet = true; fillGrid(true);
+  toast(todo.length + ' pins parked', 'Undo', function () { todo.forEach(function (p) { delete db.owned[p.i]; }); save(); dirtyMeet = true; fillGrid(true); });
+}
+
+/* ---------- leen-dex ---------- */
+function dexRows(groups) {
+  return groups.map(function (g) {
+    var pct = g.total ? Math.round(g.have * 100 / g.total) : 0;
+    return '<button class="row" data-dex="' + esc(g.kind) + '" data-val="' + esc(g.val) + '"><div class="l"><span>' + esc(g.label) + '</span><span>' + g.have + ' / ' + g.total + ' · ' + pct + '%</span></div><div class="bar"><i style="width:' + pct + '%"></i></div></button>';
+  }).join('');
+}
+function countBy(fn) {
+  var m = {};
+  CAT.pins.forEach(function (p) { if (p.b) return; [].concat(fn(p)).forEach(function (k) { if (!k) return; var key = k.toLowerCase(); var e = m[key] = m[key] || { label: k, total: 0, have: 0, val: k }; e.total++; if (db.owned[p.i]) e.have++; }); });
+  return Object.keys(m).map(function (k) { return m[k]; });
+}
+function renderDex() {
+  var el = $('#v-dex');
+  var singles = CAT.pins.filter(function (p) { return !p.b; });
+  var uniq = singles.filter(function (p) { return db.owned[p.i]; }).length;
+  var copies = Object.keys(db.owned).reduce(function (a, k) { return a + (db.owned[k].q || 1); }, 0) + db.custom.reduce(function (a, c) { return a + (c.q || 1); }, 0);
+  var pct = singles.length ? (uniq * 100 / singles.length).toFixed(1) : 0;
+  var reg = countBy(function (p) { return p.r; }).sort(function (a, b) { return REGION_ORDER.indexOf(a.label) - REGION_ORDER.indexOf(b.label); }).map(function (g) { g.kind = 'r'; return g; });
+  var mk = countBy(function (p) { return p.m; }).filter(function (g) { return g.label !== 'Other'; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 16).map(function (g) { g.kind = 'm'; return g; });
+  var makerNames = MAKERS.map(function (m) { return m[0].toLowerCase(); }).concat(['vw', 'gm', 'chevy']);
+  var ser = countBy(function (p) { return p.c; }).filter(function (g) { return g.total >= 5 && makerNames.indexOf(g.label.toLowerCase()) < 0; }).sort(function (a, b) { return b.total - a.total; }).slice(0, 24).map(function (g) { g.kind = 'c'; return g; });
+  var yr = countBy(function (p) { return p.d.slice(0, 4); }).sort(function (a, b) { return b.label.localeCompare(a.label); }).map(function (g) { g.kind = 'y'; return g; });
+  el.innerHTML = '<div class="top"><div><div class="kicker">COLLECTION</div><h1>Leen-dex</h1></div></div>' +
+    '<div class="big"><div class="stat"><b>' + pct + '%</b><span>' + uniq + ' of ' + singles.length + ' single pins</span></div><div class="stat"><b>' + copies + '</b><span>pins in total (with copies' + (db.custom.length ? ' and ' + db.custom.length + ' own photos' : '') + ')</span></div></div>' +
+    '<div class="sec"><h2>Region</h2></div>' + dexRows(reg) +
+    '<div class="sec"><h2>Maker</h2></div>' + dexRows(mk) +
+    '<div class="sec"><h2>Series and collabs</h2></div>' + dexRows(ser) +
+    '<div class="sec"><h2>Year</h2></div>' + dexRows(yr) +
+    '<p style="padding:8px 20px;color:var(--mute);font-size:12px">Tap a row to see those pins in Garage. Catalog: ' + esc(CAT.built) + '.</p>';
+}
+function dexOpen(kind, val) {
+  var lv = String(val).toLowerCase();
+  ggrp = { label: val, test: function (p) {
+    if (kind === 'r') return p.r === val; if (kind === 'm') return (p.m || '').toLowerCase() === lv; if (kind === 'y') return p.d.slice(0, 4) === val;
+    return (p.c || []).some(function (c) { return c.toLowerCase() === lv; }); } };
+  gf = 'All'; gr = 'All'; gq = ''; tab('garage');
+}
+
+/* ---------- more ---------- */
+function renderMore() {
+  var el = $('#v-more');
+  el.innerHTML = '<div class="top"><div><div class="kicker">SETTINGS</div><h1>More</h1></div></div>' +
+    '<div class="card"><h2>Backup</h2><p>His garage lives only on this phone. Save a backup now and then (Files, iCloud Drive or AirDrop).</p><div class="btnrow"><button class="btn" data-act="backup">Save backup</button><button class="btn ghosty" data-act="restore">Restore</button></div><p id="lastbk"></p></div>' +
+    '<div class="card"><h2>Leen catalog</h2><p>' + CAT.pins.length + ' pins, updated ' + esc(CAT.built) + '.</p><div class="btnrow"><button class="btn" data-act="drops">Check new drops</button><button class="btn ghosty" data-act="full">Full refresh</button></div></div>' +
+    '<div class="card"><h2>Lanes</h2><p>"My lanes" on the Meet uses his own lanes. Set a pin\'s lane in its details.</p><div class="btnrow"><button class="btn ghosty" data-act="newlane">New lane</button></div><p>' + (db.settings.lanes.length ? esc(db.settings.lanes.join(' · ')) : 'No own lanes yet.') + '</p></div>' +
+    '<div class="card"><h2>Storage</h2><p id="stor">Checking…</p></div>' +
+    '<p style="padding:8px 20px;color:var(--mute);font-size:12px">Pin Garage ' + APP_VERSION + '. Personal fan app. Pins, photos and names belong to Leen Customs (leencustoms.com).</p>';
+  var lb = localStorage.getItem(KEY + '-lastbackup'); $('#lastbk').textContent = lb ? 'Last backup: ' + lb : 'No backup yet.';
+  var st = $('#stor');
+  Promise.all([navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(null), navigator.storage && navigator.storage.estimate ? navigator.storage.estimate() : Promise.resolve(null)]).then(function (x) {
+    var t = x[0] === true ? 'Protected: the phone will not clear it on its own.' : x[0] === false ? 'Not protected yet. Keep it on the Home Screen and make backups.' : '';
+    if (x[1] && x[1].usage != null) t += ' Using ' + (x[1].usage / 1048576).toFixed(1) + ' MB.';
+    st.textContent = t || 'OK';
+  });
+}
+function backup() {
+  var photos = {};
+  var jobs = db.custom.map(function (c) { return idbGet('blobs', 'photo-' + c.id).then(function (b) { if (!b) return; return new Promise(function (res) { var r = new FileReader(); r.onload = function () { photos[c.id] = r.result; res(); }; r.readAsDataURL(b); }); }); });
+  return Promise.all(jobs).then(function () {
+    var data = JSON.stringify({ app: 'pin-garage', v: DATA_VERSION, exported: new Date().toISOString(), db: db, photos: photos });
+    var name = 'pin-garage-backup-' + iso() + '.json';
+    var file = new File([data], name, { type: 'application/json' });
+    localStorage.setItem(KEY + '-lastbackup', iso());
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function () {}); }
+    else { var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }
+    renderMore();
+  });
+}
+function restore(file) {
+  var r = new FileReader();
+  r.onload = function () {
+    try {
+      var x = JSON.parse(r.result);
+      if (!x || x.app !== 'pin-garage' || !x.db) throw new Error('This is not a Pin Garage backup.');
+      var d = x.db, from = d.v || 1;
+      if (from > DATA_VERSION) throw new Error('This backup is from a newer app version. Update the app first.');
+      var n = Object.keys(d.owned || {}).length + (d.custom || []).length;
+      if (!confirm('Replace the garage on this phone with this backup (' + n + ' pins, from ' + String(x.exported).slice(0, 10) + ')? A copy of the current garage is kept on the phone.')) return;
+      idbPut('meta', 'before-restore-' + Date.now(), JSON.stringify(db)).catch(function () {});
+      for (var v = from + 1; v <= DATA_VERSION; v++) { if (MIGRATIONS[v]) d = MIGRATIONS[v](d); }
+      d.v = DATA_VERSION; d.owned = d.owned || {}; d.custom = d.custom || []; d.settings = d.settings || { group: 'region', lanes: [] }; if (!d.settings.lanes) d.settings.lanes = [];
+      var ps = Object.keys(x.photos || {}).map(function (id) { return fetch(x.photos[id]).then(function (res) { return res.blob(); }).then(function (b) { return idbPut('blobs', 'photo-' + id, b); }); });
+      Promise.all(ps).then(function () { db = d; save(); CUT.clear(); refreshAll(); toast('Backup restored: ' + n + ' pins'); });
+    } catch (e) { alert('Restore failed: ' + e.message); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- details sheet ---------- */
+var sheetItem = null;
+function openSheet(html) {
+  var s = $('#sheet'), d = $('#dim');
+  s.innerHTML = '<div class="handle"></div>' + html; s.scrollTop = 0;
+  s.classList.remove('hidden'); d.classList.remove('hidden');
+  requestAnimationFrame(function () { requestAnimationFrame(function () { s.classList.add('show'); d.classList.add('show'); }); });
+}
+function closeSheet() {
+  var s = $('#sheet'), d = $('#dim'); s.classList.remove('show'); d.classList.remove('show');
+  setTimeout(function () { if (s.classList.contains('show')) return; s.classList.add('hidden'); d.classList.add('hidden'); s.innerHTML = ''; }, 250);
+  sheetItem = null; if (dirtyMeet && !$('#v-meet').classList.contains('hidden')) { renderMeet(); dirtyMeet = false; }
+}
+function laneOptions(cur, it) {
+  var opts = db.settings.lanes.slice(); var def = it.r || 'Other';
+  return '<option value=""' + (!cur ? ' selected' : '') + '>Auto (' + esc(def) + ')</option>' + opts.map(function (l) { return '<option' + (cur === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '<option value="__new">New lane…</option>';
+}
+function openPin(id) {
+  var p = BYID[id] || (db.owned[id] && db.owned[id].snap); if (!p) return;
+  var o = db.owned[id]; var key = 'p' + id;
+  sheetItem = { kind: 'pin', id: id };
+  var it = { key: key, kind: 'pin', id: id, img: p.img, t: p.t, r: p.r, p: p };
+  var specs = [['Size', p.s ? p.s.replace('x', ' x ') : '—'], ['Enamel', p.n || '—'], ['Metal', p.f || '—'], ['Released', (p.d ? new Date(p.d + 'T12:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : '—') + (p.p ? ' · $' + (+p.p).toFixed(0) : '')]];
+  var html = '<div class="hero"><div class="floor"></div><img class="b" alt="' + esc(p.t) + '"><img class="r" alt=""></div>' +
+    '<h2 style="font-size:24px;margin-top:14px">' + esc(p.t) + '</h2><div class="tags"><span class="tag p">' + esc(p.r || 'Other') + '</span>' + (p.m && p.m !== 'Other' ? '<span class="tag">' + esc(p.m) + '</span>' : '') + (p.e ? '<span class="tag">' + esc(p.e === 'Open' ? 'Open Edition' : p.e.replace('Limited', 'Limited Edition')) + '</span>' : '') + (BYID[id] && BYID[id].a ? '<span class="tag c">In stock at Leen</span>' : '') + (p.c || []).slice(0, 3).map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join('') + '</div>' +
+    '<div class="specs">' + specs.map(function (s) { return '<div class="spec"><span>' + s[0] + '</span><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>';
+  if (o) {
+    html += '<div class="box"><div class="line"><span>Copies he owns</span><div class="step"><button data-act="minus" aria-label="One less">−</button><b id="qty">' + (o.q || 1) + '</b><button data-act="plus" aria-label="One more">+</button></div></div>' +
+      '<div class="line"><span>Lane</span><select id="lanesel">' + laneOptions(o.lane, p) + '</select></div>' +
+      '<div class="line" style="display:block"><textarea id="note" placeholder="Notes: number (87/250), where he got it, trades…">' + esc(o.note || '') + '</textarea></div></div>' +
+      '<div class="btnrow"><a class="btn ghosty" style="flex:1" target="_blank" rel="noopener" href="' + LEEN + '/products/' + esc(p.h) + '">On Leen</a><button class="btn ghosty" data-act="remove" style="flex:1">Remove</button></div>';
+  } else {
+    html += '<div class="btnrow"><button class="btn" style="flex:1" data-act="add">He has this one</button><a class="btn ghosty" target="_blank" rel="noopener" href="' + LEEN + '/products/' + esc(p.h) + '">On Leen</a></div>';
+  }
+  openSheet(html);
+  getCut(it).then(function (r) { var s = $('#sheet'); if (!r.u || !sheetItem || sheetItem.id !== id) return; s.querySelector('img.b').src = r.u; s.querySelector('img.r').src = r.u; s.querySelector('.hero').classList.toggle('photo', !r.cut); });
+  wireSheet();
+}
+function openCustom(cid) {
+  var c = db.custom.filter(function (x) { return x.id === cid; })[0];
+  sheetItem = { kind: 'custom', id: cid };
+  var isNew = !c; c = c || { id: 'c' + Date.now().toString(36), t: '', r: 'JDM', m: '', q: 1, note: '', lane: '', d: iso() };
+  var html = (isNew ? '<h2 style="margin-bottom:12px">Add a pin that is not in the list</h2>' : '<div class="hero"><div class="floor"></div><img class="b" alt="' + esc(c.t) + '"><img class="r" alt=""></div><h2 style="margin:14px 0 12px">' + esc(c.t) + '</h2>') +
+    '<label class="f">Name<input class="field" id="c_t" value="' + esc(c.t) + '" placeholder="e.g. 2019 SEMA Civic"></label>' +
+    '<label class="f">Region<select class="field" id="c_r">' + REGION_ORDER.map(function (r) { return '<option' + (c.r === r ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">Maker<input class="field" id="c_m" value="' + esc(c.m === 'Other' ? '' : c.m) + '" placeholder="Nissan, Honda…"></label>' +
+    '<label class="f">Year<input class="field" id="c_d" inputmode="numeric" value="' + esc((c.d || '').slice(0, 4)) + '" placeholder="2019"></label>' +
+    '<div class="box"><div class="line"><span>Copies he owns</span><div class="step"><button data-act="minus" aria-label="One less">−</button><b id="qty">' + (c.q || 1) + '</b><button data-act="plus" aria-label="One more">+</button></div></div>' +
+    '<div class="line"><span>Lane</span><select id="lanesel">' + laneOptions(c.lane, c) + '</select></div>' +
+    '<div class="line"><span>Photo</span><button class="btn small ghosty" data-act="photo">' + (isNew ? 'Take or pick photo' : 'Change photo') + '</button></div>' +
+    '<div class="line" style="display:block"><textarea id="note" placeholder="Notes">' + esc(c.note || '') + '</textarea></div></div>' +
+    '<p style="color:var(--mute);font-size:12px;margin:0 0 12px">Tip: shoot the pin on white paper, the app cuts it out like the Leen photos.</p>' +
+    '<div class="btnrow"><button class="btn" style="flex:1" data-act="csave">' + (isNew ? 'Park it' : 'Save') + '</button>' + (isNew ? '' : '<button class="btn ghosty" data-act="cdel">Delete</button>') + '</div>';
+  openSheet(html);
+  sheetItem.draft = c; sheetItem.isNew = isNew; sheetItem.photo = null;
+  if (!isNew) getCut({ key: 'c' + c.id, kind: 'custom', id: c.id }).then(function (r) { var s = $('#sheet'); if (!r.u || !sheetItem || sheetItem.id !== cid) return; s.querySelector('img.b').src = r.u; s.querySelector('img.r').src = r.u; s.querySelector('.hero').classList.toggle('photo', !r.cut); });
+  wireSheet();
+}
+function wireSheet() {
+  var s = $('#sheet');
+  var ls = s.querySelector('#lanesel');
+  if (ls) ls.addEventListener('change', function () {
+    var v = ls.value;
+    if (v === '__new') { v = (prompt('Name of the new lane (e.g. Grails, Drift, Trades):') || '').trim(); if (!v) { ls.value = ''; return; } if (db.settings.lanes.indexOf(v) < 0) db.settings.lanes.push(v); ls.innerHTML = laneOptions(v, {}); ls.value = v; }
+    var rec = curRec(); if (rec) { rec.lane = v; if (v && db.settings.group !== 'lanes') toast('Shows on the Meet under "My lanes"'); save(); dirtyMeet = true; }
+  });
+  var nt = s.querySelector('#note');
+  if (nt) nt.addEventListener('input', function () { var rec = curRec(); if (rec) { rec.note = nt.value; clearTimeout(nt._t); nt._t = setTimeout(save, 400); } });
+}
+function curRec() {
+  if (!sheetItem) return null;
+  if (sheetItem.kind === 'pin') return db.owned[sheetItem.id] || null;
+  return sheetItem.isNew ? sheetItem.draft : db.custom.filter(function (x) { return x.id === sheetItem.id; })[0];
+}
+function resizePhoto(file) {
+  return bitmap(file).then(function (bm) {
+    var m = 800, sc = Math.min(1, m / Math.max(bm.width, bm.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(bm.width * sc); cv.height = Math.round(bm.height * sc); cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height);
+    return new Promise(function (res) { cv.toBlob(function (b) { res(b || file); }, 'image/jpeg', 0.88); });
+  });
+}
+
+/* ---------- toast ---------- */
+var toastT = 0;
+function toast(msg, label, fn) {
+  var t = $('#toast'); t.innerHTML = '<span>' + esc(msg) + '</span>' + (label ? '<button>' + esc(label) + '</button>' : '');
+  if (label) t.querySelector('button').onclick = function () { t.classList.remove('show'); fn(); };
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, label ? 4500 : 2600);
+}
+
+/* ---------- tabs and events ---------- */
+var dirtyMeet = false, current = 'meet';
+function tab(name) {
+  current = name;
+  ['meet', 'garage', 'dex', 'more'].forEach(function (n) { $('#v-' + n).classList.toggle('hidden', n !== name); });
+  document.querySelectorAll('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+  if (name === 'meet') { renderMeet(); dirtyMeet = false; }
+  if (name === 'garage') renderGarage();
+  if (name === 'dex') renderDex();
+  if (name === 'more') renderMore();
+}
+function refreshAll() { dirtyMeet = true; tab(current); }
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('button,[data-info],a'); if (!t) return;
+  if (t.dataset.tab) return tab(t.dataset.tab);
+  if (t.dataset.group) { db.settings.group = t.dataset.group; save(); return renderMeet(); }
+  if (t.dataset.region) { meetFilter = t.dataset.region; return renderMeet(); }
+  if (t.dataset.gf) { gf = t.dataset.gf; return renderGarage(); }
+  if (t.dataset.gr) { gr = gr === t.dataset.gr ? 'All' : t.dataset.gr; return renderGarage(); }
+  if (t.dataset.dex) return dexOpen(t.dataset.dex, t.dataset.val);
+  if (t.dataset.info) { e.stopPropagation(); return openPin(t.dataset.info); }
+  if (t.classList.contains('tile')) return togglePin(t.dataset.pin);
+  if (t.classList.contains('car')) { var k = t.dataset.key; return k[0] === 'p' ? openPin(k.slice(1)) : openCustom(k.slice(1)); }
+  var a = t.dataset.act; if (!a) return;
+  var rec = curRec();
+  if (a === 'go-garage' || a === 'find') return tab('garage');
+  if (a === 'custom') return openCustom(null);
+  if (a === 'own-all') return ownAllShown();
+  if (a === 'sets') { showSets = !showSets; return renderGarage(); }
+  if (a === 'clear-grp') { ggrp = null; return renderGarage(); }
+  if (a === 'backup') return backup();
+  if (a === 'restore') return $('#restoreFile').click();
+  if (a === 'drops') return checkDrops();
+  if (a === 'full') return fullRefresh();
+  if (a === 'newlane') { var n = (prompt('Name of the new lane:') || '').trim(); if (n && db.settings.lanes.indexOf(n) < 0) { db.settings.lanes.push(n); save(); } return renderMore(); }
+  if (a === 'plus' && rec) { rec.q = (rec.q || 1) + 1; $('#qty').textContent = rec.q; if (!sheetItem.isNew) { save(); dirtyMeet = true; if (sheetItem.kind === 'pin') refreshTile(sheetItem.id); } return; }
+  if (a === 'minus' && rec) { if ((rec.q || 1) <= 1) return; rec.q--; $('#qty').textContent = rec.q; if (!sheetItem.isNew) { save(); dirtyMeet = true; if (sheetItem.kind === 'pin') refreshTile(sheetItem.id); } return; }
+  if (a === 'add' && sheetItem) { var p = BYID[sheetItem.id]; own(p, 1); save(); dirtyMeet = true; refreshTile(p.i); return openPin(p.i); }
+  if (a === 'remove' && sheetItem) { var id = sheetItem.id; closeSheet(); return togglePin(id); }
+  if (a === 'photo') return $('#photoFile').click();
+  if (a === 'csave' && sheetItem) {
+    var c = sheetItem.draft; if (!sheetItem.isNew) c = rec;
+    c.t = $('#c_t').value.trim() || 'My pin'; c.r = $('#c_r').value; c.m = $('#c_m').value.trim() || 'Other';
+    var y = $('#c_d').value.trim(); c.d = /^\d{4}$/.test(y) ? y + '-01-01' : c.d;
+    var ph = sheetItem.photo, isNew = sheetItem.isNew;
+    if (isNew && !ph) { alert('Add a photo of the pin first.'); return; }
+    var done = function () { if (isNew) db.custom.push(c); save(); CUT.delete('c' + c.id); dirtyMeet = true; closeSheet(); toast((isNew ? 'Parked ' : 'Saved ') + c.t); };
+    if (ph) return idbPut('blobs', 'photo-' + c.id, ph).then(done, function () { alert('Could not save the photo.'); });
+    return done();
+  }
+  if (a === 'cdel' && sheetItem && rec) {
+    if (!confirm('Delete ' + rec.t + ' and its photo? This cannot be undone (unless you have a backup).')) return;
+    db.custom = db.custom.filter(function (x) { return x.id !== rec.id; }); save(); idbDel('blobs', 'photo-' + rec.id); CUT.delete('c' + rec.id); dirtyMeet = true; closeSheet(); toast('Deleted');
+  }
+});
+$('#dim').addEventListener('click', closeSheet);
+$('#restoreFile').addEventListener('change', function (e) { var f = e.target.files[0]; if (f) restore(f); e.target.value = ''; });
+$('#photoFile').addEventListener('change', function (e) {
+  var f = e.target.files[0]; e.target.value = ''; if (!f || !sheetItem) return;
+  resizePhoto(f).then(function (b) {
+    sheetItem.photo = b;
+    return cutout(b).then(function (res) { var u = res.u;
+      var s = $('#sheet'), hero = s.querySelector('.hero');
+      if (!hero) { s.querySelector('h2').insertAdjacentHTML('afterend', '<div class="hero" style="margin-bottom:12px"><div class="floor"></div><img class="b" alt=""><img class="r" alt=""></div>'); hero = s.querySelector('.hero'); }
+      hero.querySelector('img.b').src = u; hero.querySelector('img.r').src = u;
+    });
+  }).catch(function (err) { alert('Could not read that photo: ' + err.message); });
+});
+// swipe the sheet down to close
+(function () { var s = $('#sheet'), y0 = null; s.addEventListener('touchstart', function (e) { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true }); s.addEventListener('touchend', function (e) { if (y0 != null && e.changedTouches[0].clientY - y0 > 90) closeSheet(); y0 = null; }, { passive: true }); })();
+
+/* ---------- start ---------- */
+loadCatalog().then(function () { tab('meet'); }).catch(function (e) { showErr(e.message); tab('meet'); });
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+</script>
+</body>
+</html>
