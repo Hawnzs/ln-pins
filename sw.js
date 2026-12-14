@@ -1,6 +1,6 @@
 // Offline cache for LN Pins. Bump VERSION when app files change.
 // Same origin as Ana's Book (hawnzs.github.io): only ever touch caches named 'ln-pins-*'.
-var VERSION = 'ln-pins-app-3';
+var VERSION = 'ln-pins-app-4';
 var IMG = 'ln-pins-img';
 var FILES = ['./', './index.html', './catalog.json', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './getnuts-s15.webp'];
 

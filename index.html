@@ -21,7 +21,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px}
 button{cursor:pointer}
-.hidden{display:none!important}
+.hidden,[hidden]{display:none!important}
 .view{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(84px + var(--bot))}
 h1{margin:0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 h2{margin:0;font-size:19px;font-weight:700}
@@ -416,14 +416,14 @@ function addLeen(lid) {
   var have = db.pins.filter(function (x) { return x.lid == lid; });
   if (have.length) { openPin(have[0].id); return; }
   var e = fromLeen(p); db.pins.push(e); save(); refreshATile(lid);
-  toast('Added ' + p.t, 'Undo', function () { db.pins = db.pins.filter(function (x) { return x.id !== e.id; }); save(); refreshATile(lid); });
+  toast('Added ' + p.t, 'Undo', function () { db.pins = db.pins.filter(function (x) { return x.id !== e.id; }); save(); refreshATile(lid); refreshViews(); });
 }
 function addAll() {
   var todo = alist.filter(function (p) { return !ownedCount(p.i); });
   if (!todo.length) { toast('All shown pins are already in the inventory'); return; }
   if (!confirm('Add all ' + todo.length + ' shown pins to the inventory?')) return;
   var made = todo.map(fromLeen); db.pins = db.pins.concat(made); save(); fillAdd(true);
-  toast(made.length + ' pins added', 'Undo', function () { var ids = {}; made.forEach(function (m) { ids[m.id] = 1; }); db.pins = db.pins.filter(function (x) { return !ids[x.id]; }); save(); fillAdd(true); });
+  toast(made.length + ' pins added', 'Undo', function () { var ids = {}; made.forEach(function (m) { ids[m.id] = 1; }); db.pins = db.pins.filter(function (x) { return !ids[x.id]; }); save(); refreshViews(); });
 }
 
 /* ---------- pin sheet (view + edit, Leen and custom) ---------- */

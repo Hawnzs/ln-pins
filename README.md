@@ -66,6 +66,7 @@ Run `python -m http.server 8767` in this folder. Open http://127.0.0.1:8767/ in 
 - 2026-12-13 (v2): the "Copies" field was a `<label>` wrapping the −/+ buttons, so tapping the word "Copies" pressed −.
   - Fix: the field is now a `<div>`.
   - Found in code review before testing.
+- 2026-12-13 (v2.2): the DUPE tag showed on every pin in the pin sheet, even at 1 copy. Cause: `.tag{display:inline-block}` overrides the `hidden` attribute. Fix: `[hidden]{display:none!important}`. Also Undo after Add or Add-all now redraws Inventory too. Found by Damian; cause confirmed by Flash review.
 - 2026-12-13 (v2.1): the app talked about the owner in third person ("His number", "Where he got it", "His pins live only on this phone"), but the brother is the one using it.
   - Fix: neutral labels ("Number", "Notes") and "your photos".
   - Found by Damian.
