@@ -453,10 +453,10 @@ function openPin(id, draft) {
     '<div class="f">Copies<div class="step"><button data-act="minus" aria-label="One less">−</button><b id="f_q">' + (x.q || 1) + '</b><button data-act="plus" aria-label="One more">+</button></div></div></div>' +
     '<div class="two"><label class="f">Edition<select class="in" id="f_ed"><option value="">—</option><option' + (x.ed === 'Limited' ? ' selected' : '') + '>Limited</option><option' + (x.ed === 'Open' ? ' selected' : '') + '>Open</option></select></label>' +
     '<label class="f">Run size<input class="in" id="f_run" inputmode="numeric" value="' + esc(x.run) + '" placeholder="250"></label></div>' +
-    '<div class="two"><label class="f">His number<input class="in" id="f_num" value="' + esc(x.num) + '" placeholder="87/250"></label>' +
+    '<div class="two"><label class="f">Number<input class="in" id="f_num" value="' + esc(x.num) + '" placeholder="87/250"></label>' +
     '<label class="f">Year<input class="in" id="f_year" inputmode="numeric" value="' + esc(x.year) + '" placeholder="2024"></label></div>' +
     '<label class="f">Maker<input class="in" id="f_maker" value="' + esc(x.maker) + '" placeholder="Nissan, Honda…"></label>' +
-    '<label class="f">Notes<textarea class="in" id="f_notes" placeholder="Where he got it, trades, anything">' + esc(x.notes) + '</textarea></label>' +
+    '<label class="f">Notes<textarea class="in" id="f_notes" placeholder="Notes">' + esc(x.notes) + '</textarea></label>' +
     '<div class="btns"><button class="btn" style="flex:1" data-act="save">' + (cur.isNew ? 'Add pin' : 'Save') + '</button>' + (cur.isNew ? '' : '<button class="btn g" data-act="del">Delete</button>') + '</div>');
   fillPhotos($('#sheet'));
   $('#f_type').addEventListener('change', function (e) {
@@ -496,7 +496,7 @@ function refreshViews() { if (!$('#v-inv').classList.contains('hidden')) renderI
 function renderMore() {
   var el = $('#v-more'), lb = localStorage.getItem(KEY + '-lastbackup');
   el.innerHTML = '<div class="head"><div><div class="kick">SETTINGS</div><h1>More</h1></div></div>' +
-    '<div class="card"><h2>Backup</h2><p>His pins live only on this phone. Save a backup now and then (Files, iCloud Drive or AirDrop). Includes his own photos.</p><div class="btns"><button class="btn" data-act="backup">Save backup</button><button class="btn g" data-act="restore">Restore</button></div><p>' + (lb ? 'Last backup: ' + esc(lb) : 'No backup yet.') + '</p></div>' +
+    '<div class="card"><h2>Backup</h2><p>Pins are saved only on this phone. Save a backup now and then (Files, iCloud Drive or AirDrop). Includes your photos.</p><div class="btns"><button class="btn" data-act="backup">Save backup</button><button class="btn g" data-act="restore">Restore</button></div><p>' + (lb ? 'Last backup: ' + esc(lb) : 'No backup yet.') + '</p></div>' +
     '<div class="card"><h2>Leen catalog</h2><p>' + (CAT ? CAT.pins.length + ' pins, updated ' + esc(CAT.built) + '.' : 'Loads when you open Add.') + '</p><div class="btns"><button class="btn" data-act="drops">Check new drops</button><button class="btn g" data-act="full">Full refresh</button></div></div>' +
     '<div class="card"><h2>Storage</h2><p id="stor">Checking…</p></div>' +
     '<p style="padding:8px 16px;color:var(--mute);font-size:12px">LN Pins ' + APP_VERSION + '. Personal fan app. Pin photos and names belong to Leen Customs (leencustoms.com).</p>';

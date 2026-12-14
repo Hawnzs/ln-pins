@@ -31,7 +31,7 @@ Phone web app for Damian's brother: an inventory of his Leen Customs car pins pl
   - "+ Custom pin" adds a pin with a name and an optional photo.
 - **Pin sheet (Leen and custom pins):**
   - Photo: Leen's photo, or his own, which replaces it.
-  - Fields: name, type (Regular, Artist Proof, Chase, Variant, Sample, Error, or "+ Custom type…", which is saved for next time), copies (2 or more shows a DUPE tag), edition, run size, his number, year, maker, notes.
+  - Fields: name, type (Regular, Artist Proof, Chase, Variant, Sample, Error, or "+ Custom type…", which is saved for next time), copies (2 or more shows a DUPE tag), edition, run size, number, year, maker, notes.
   - Delete with Undo.
 - **More:** backup (share sheet) and restore, check new drops, full catalog refresh, storage status.
 
@@ -66,6 +66,9 @@ Run `python -m http.server 8767` in this folder. Open http://127.0.0.1:8767/ in 
 - 2026-12-13 (v2): the "Copies" field was a `<label>` wrapping the −/+ buttons, so tapping the word "Copies" pressed −.
   - Fix: the field is now a `<div>`.
   - Found in code review before testing.
+- 2026-12-13 (v2.1): the app talked about the owner in third person ("His number", "Where he got it", "His pins live only on this phone"), but the brother is the one using it.
+  - Fix: neutral labels ("Number", "Notes") and "your photos".
+  - Found by Damian.
 - 2026-12-13 (v2): Leen photos have wide white margins, so the cars looked tiny in tiles.
   - Fix: Leen photos zoom 1.14x in tiles and 1.7x in the sheet (class `lp`). His own photos are not zoomed.
   - Found in a screenshot.
