@@ -1,6 +1,6 @@
-"""Safety check for Pin Garage. Runs before every push (git pre-push hook).
+"""Safety check for LN Pins. Runs before every push (git pre-push hook).
 
-Fails if a change could wipe his garage, touch Ana's Book data on the same
+Fails if a change could wipe his pins, touch Ana's Book data on the same
 origin (hawnzs.github.io), or move the app to a new address.
 Run by hand: python check.py
 """
@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-REPO = "Hawnzs/pin-garage"
-KEY = "pin-garage-v1"
+REPO = "Hawnzs/ln-pins"
+KEY = "ln-pins-v1"
 errors = []
 
 html = (HERE / "index.html").read_text(encoding="utf-8")
@@ -22,20 +22,20 @@ manifest = (HERE / "manifest.webmanifest").read_text(encoding="utf-8")
 # 1. Storage names never change
 if f"var KEY = '{KEY}';" not in html:
     errors.append(f"Storage key changed. It must stay  var KEY = '{KEY}';")
-if "var IDB_NAME = 'pin-garage';" not in html:
-    errors.append("IndexedDB name changed. It must stay  var IDB_NAME = 'pin-garage';")
+if "var IDB_NAME = 'ln-pins';" not in html:
+    errors.append("IndexedDB name changed. It must stay  var IDB_NAME = 'ln-pins';")
 
 # 2. Nothing that deletes his data, or anything shared with Ana's Book
 for bad in ["localStorage.clear(", "sessionStorage.clear(", "indexedDB.deleteDatabase(", "removeItem(KEY)", "ana-book"]:
     if bad in html or bad in sw:
-        errors.append(f"Found '{bad}': this could delete his garage or touch Ana's Book.")
+        errors.append(f"Found '{bad}': this could delete his pins or touch Ana's Book.")
 if "removeItem(" in html:
     errors.append("Found removeItem(: nothing in localStorage should ever be removed.")
 for m in re.finditer(r"idbDel\(([^)]*)\)", html):
     if m.group(1).strip() != "store, k" and "'photo-'" not in m.group(1) and "dailies.shift(" not in m.group(1):
         errors.append(f"Unexpected idbDel({m.group(1)}): only a custom pin's own photo or an old daily copy may be deleted.")
-if "k.indexOf('pin-garage-app-') === 0" not in sw:
-    errors.append("sw.js must only delete caches named 'pin-garage-app-*' (Ana's Book shares this origin).")
+if "k.indexOf('ln-pins-app-') === 0" not in sw:
+    errors.append("sw.js must only delete caches named 'ln-pins-app-*' (Ana's Book shares this origin).")
 
 # 3. Data format can only move forward, with a migration for each step
 dv = re.search(r"var DATA_VERSION = (\d+);", html)
@@ -60,7 +60,7 @@ if '"start_url": "./"' not in manifest or '"scope": "./"' not in manifest:
 try:
     remote = subprocess.run(["git", "remote", "get-url", "origin"], cwd=HERE, capture_output=True, text=True).stdout.strip()
     if remote and not remote.rstrip("/").removesuffix(".git").endswith(REPO):
-        errors.append(f"git remote is '{remote}', must be {REPO}. A new address = an empty garage.")
+        errors.append(f"git remote is '{remote}', must be {REPO}. A new address = an empty inventory.")
 except Exception as e:
     errors.append(f"Could not read git remote: {e}")
 
@@ -75,7 +75,7 @@ except Exception as e:
 # 6. Service worker version bumped when app files change
 try:
     changed = subprocess.run(["git", "diff", "--name-only", "origin/main", "HEAD"], cwd=HERE, capture_output=True, text=True).stdout.split()
-    app_files = {"index.html", "catalog.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"}
+    app_files = {"index.html", "catalog.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "getnuts-s15.webp"}
     if app_files & set(changed) and "sw.js" not in changed:
         errors.append("App files changed but sw.js VERSION was not bumped.")
 except Exception:

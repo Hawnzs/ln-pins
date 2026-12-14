@@ -1,21 +1,21 @@
-// Offline cache for Pin Garage. Bump VERSION when app files change.
-// Same origin as Ana's Book (hawnzs.github.io): only ever touch caches named 'pin-garage-*'.
-var VERSION = 'pin-garage-app-1';
-var IMG = 'pin-garage-img';
-var FILES = ['./', './index.html', './catalog.json', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+// Offline cache for LN Pins. Bump VERSION when app files change.
+// Same origin as Ana's Book (hawnzs.github.io): only ever touch caches named 'ln-pins-*'.
+var VERSION = 'ln-pins-app-2';
+var IMG = 'ln-pins-img';
+var FILES = ['./', './index.html', './catalog.json', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './getnuts-s15.webp'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.indexOf('pin-garage-app-') === 0 && k !== VERSION; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k.indexOf('ln-pins-app-') === 0 && k !== VERSION; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
-  // Leen product photos: keep a copy so the garage works offline (CORS only, never opaque)
+  // Leen product photos: keep a copy so the inventory works offline (CORS only, never opaque)
   if (url.hostname === 'cdn.shopify.com' && req.mode === 'cors') {
     e.respondWith(caches.open(IMG).then(function (c) {
       return c.match(req).then(function (hit) {

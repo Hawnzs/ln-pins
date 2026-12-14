@@ -1,6 +1,21 @@
-# Pin Garage: plan (draft, 2026-12-13)
+# LN Pins: plan (2026-12-13)
 
-Working title. Planning with Damian, step by step. Research: `research/leen-brief.md`.
+## Current direction (v2, decided 2026-12-13)
+
+Damian dropped the car meet and Leen-dex. The app is now a plain inventory with search. It should stay small: no bloat.
+
+- Name: **LN Pins**. Address `hawnzs.github.io/ln-pins/`. Renamed before he installed it.
+- Tabs: Inventory (search, chips, sort, grid/list), Add (Leen catalog plus custom pin), More (backup, catalog).
+- Pin fields: name, optional photo, type (Regular, Artist Proof, Chase, Variant, Sample, Error, or his own custom types), copies, edition, run size, his number, year, maker, notes.
+- Dupe: a pin he has 2 or more copies of. It gets a DUPE tag and a ×N badge, there is a Dupes chip, and the widget shows a count.
+- Widget at the top: the GetNuts Lab S15 (Forrest Wang) pin, on a pink and green card with his totals.
+- Speed: the Leen catalog loads only when he opens Add, photos lazy-load, there are no cut-outs on the phone, and the catalog file is slimmed (395 KB).
+
+Everything below is the original v1 plan (car meet). It is kept for history.
+
+---
+
+Original planning with Damian, step by step. Research: `research/leen-brief.md`.
 
 ## Who and why
 

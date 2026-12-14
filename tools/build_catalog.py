@@ -1,4 +1,4 @@
-"""Build catalog.json (slim Leen Customs pin catalog) for Pin Garage.
+"""Build catalog.json (slim Leen Customs pin catalog) for LN Pins.
 
 Usage:
   python tools/build_catalog.py            # fetch live from leencustoms.com
@@ -72,9 +72,7 @@ def slim(p):
     vs = p.get("variants") or []
     return {"i": p["id"], "h": p["handle"], "t": p["title"].strip(), "r": region, "m": maker,
             "c": [t for t in tags if t.lower() not in NOISE], "d": (p.get("published_at") or p.get("created_at") or "")[:10],
-            "p": min((float(v["price"]) for v in vs if v.get("price")), default=0), "a": any(v.get("available") for v in vs),
-            "img": img, "s": size.group(1).replace(" ", "") if size else "", "e": ed, "n": enamel,
-            "f": fin, **({"x": more} if more else {}),
+            "img": img, "e": ed,
             **({"b": 1} if re.search(r"bundle|\bset\b|blind bag|mystery|starter kit|\bpack\b", p["title"], re.I) else {})}
 
 src = sys.argv[1] if len(sys.argv) > 1 else None
